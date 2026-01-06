@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Explore — Data Visualization</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+	<nav class="topnav">
+		<a href="{{ url_for('index') }}">Home</a>
+		<a href="{{ url_for('explore') }}">Explore</a>
+		<a href="{{ url_for('about') }}">About</a>
+	</nav>
+
+	<main class="container">
+		<header>
+			<h1>Explore Dataset</h1>
+			<p class="lead">Choose a column and chart type to visualize the data.</p>
+		</header>
+
+		<form method="get" class="controls">
+			<label for="col">Column:</label>
+			<select id="col" name="col">
+				{% for c in columns %}
+					<option value="{{ c }}" {% if c == selected_col %}selected{% endif %}>{{ c }}</option>
+				{% endfor %}
+			</select>
+
+			<label for="type">Chart:</label>
+			<select id="type" name="type">
+				<option value="histogram" {% if chart_type == 'histogram' %}selected{% endif %}>Histogram</option>
+				<option value="box" {% if chart_type == 'box' %}selected{% endif %}>Box plot</option>
+			</select>
+
+			<button type="submit" class="btn">Update</button>
+		</form>
+
+		<section class="card">
+			<h2>Chart: {{ selected_col }}</h2>
+			<div class="chart">
+				{% if chart %}
+					{{ chart|safe }}
+				{% else %}
+					<p>No chart to display.</p>
+				{% endif %}
+			</div>
+		</section>
+
+		<section class="card">
+			<h2>Data preview</h2>
+			{{ table|safe }}
+		</section>
+	</main>
+</body>
+</html>

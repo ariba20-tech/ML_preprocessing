@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Datasets — Data Visualization</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+	<nav class="topnav">
+		<a href="{{ url_for('index') }}">Home</a>
+		<a href="{{ url_for('upload') }}">Upload</a>
+	</nav>
+
+	<main class="container">
+		<header><h1>Datasets</h1></header>
+		<section class="card">
+			{% if datasets %}
+				<ul>
+					{% for d in datasets %}
+						<li>{{ d }} — <a href="{{ url_for('visualize') }}?file={{ d }}">Visualize</a> | <a href="{{ url_for('preprocess') }}?file={{ d }}">Preprocess</a> | <a href="{{ url_for('metadata_view') }}?file={{ d }}">Metadata</a> | <a href="{{ url_for('download') }}?file={{ d }}">Download</a></li>
+					{% endfor %}
+				</ul>
+			{% else %}
+				<p>No datasets available.</p>
+			{% endif %}
+		</section>
+	</main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+venv/
+env/
+ENV/
+.Python
+
+# Virtualenv
+/.venv
+/.venv*/
+
+# Byte-compiled / logs
+*.log
+
+# Editor
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dataset and metadata (do not commit large or sensitive data)
+dataset/
+metadata.json
+
+# GitHub actions artifact/cache
+*.egg-info/
+dist/
+build/

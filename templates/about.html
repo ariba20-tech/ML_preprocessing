@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>About — Data Visualization</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+	<nav class="topnav">
+		<a href="{{ url_for('index') }}">Home</a>
+		<a href="{{ url_for('datasets') }}">Datasets</a>
+		<a href="{{ url_for('upload') }}">Upload</a>
+	</nav>
+
+	<main class="container">
+		<header>
+			<h1>About this application</h1>
+			<p class="lead">Dataset metadata and info</p>
+		</header>
+
+		<section class="card">
+			<h3>Metadata</h3>
+			{% if metadata and metadata.dataset_name %}
+				<ul>
+					<li><strong>Name:</strong> {{ metadata.dataset_name }}</li>
+					<li><strong>Rows:</strong> {{ metadata.rows }}</li>
+					<li><strong>Columns:</strong> {{ metadata.columns }}</li>
+					<li><strong>File size (KB):</strong> {{ metadata.file_size_kb }}</li>
+					<li><strong>Last updated:</strong> {{ metadata.last_updated }}</li>
+				</ul>
+				<p><a class="btn" href="{{ url_for('download') }}?file={{ metadata.dataset_name }}">Download dataset</a></p>
+			{% else %}
+				<p>No metadata available. Upload a dataset or visit <a href="{{ url_for('datasets') }}">Datasets</a>.</p>
+			{% endif %}
+		</section>
+	</main>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ML Visual Modules</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ml_style.css') }}">
+</head>
+<body>
+  <nav class="topnav">
+    <a href="{{ url_for('index') }}">Home</a>
+    <a href="{{ url_for('datasets') }}">Datasets</a>
+    <a href="{{ url_for('upload') }}">Upload</a>
+  </nav>
+
+  <main class="container">
+    <header class="card">
+      <h1>Interactive ML Visualizer</h1>
+      <p class="lead">Explore preprocessing, models, clustering and evaluation with interactive demos.</p>
+    </header>
+
+    <section class="grid">
+      <!-- Example card; duplicate/update for each module -->
+      <article class="card module-card">
+        <h2>Data Preprocessing</h2>
+        <p>Missing values heatmap, scaling before/after, encoding visualizer.</p>
+        <p><a class="btn" href="{{ url_for('preprocess') }}">Open Preprocess</a></p>
+      </article>
+
+      <article class="card module-card">
+        <h2>Regression</h2>
+        <p>Linear & polynomial fitting with adjustable params and live prediction.</p>
+        <p><a class="btn" href="{{ url_for('visualize') }}">Open Regression Demo</a></p>
+      </article>
+
+      <article class="card module-card">
+        <h2>Classification</h2>
+        <p>Decision boundaries, KNN neighbors, decision tree splits.</p>
+        <p><a class="btn" href="{{ url_for('visualize') }}">Open Classification Demo</a></p>
+      </article>
+
+      <article class="card module-card">
+        <h2>Clustering</h2>
+        <p>K-Means with animated centroid movement and before/after comparison.</p>
+        <p><a class="btn" href="{{ url_for('visualize') }}">Open Clustering Demo</a></p>
+      </article>
+
+      <article class="card module-card">
+        <h2>Model Evaluation</h2>
+        <p>Interactive confusion matrix, ROC slider and metric meters.</p>
+        <p><a class="btn" href="{{ url_for('metadata_view') }}">Open Evaluation</a></p>
+      </article>
+
+      <article class="card module-card">
+        <h2>Dimensionality Reduction</h2>
+        <p>PCA 2D/3D scatter + feature importance bars.</p>
+        <p><a class="btn" href="{{ url_for('visualize') }}">Open PCA Demo</a></p>
+      </article>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='ml_script.js') }}"></script>
+</body>
+</html>

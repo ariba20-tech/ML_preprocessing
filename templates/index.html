@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Data Visualization — Home</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+	<nav class="topnav">
+		<a href="{{ url_for('index') }}">Home</a>
+		<a href="{{ url_for('datasets') }}">Datasets</a>
+		<a href="{{ url_for('upload') }}">Upload</a>
+		<a href="{{ url_for('preprocess') }}">Preprocess</a>
+		<a href="{{ url_for('visualize') }}">Visualize</a>
+		<a href="{{ url_for('metadata_view') }}">Metadata</a>
+		<a href="{{ url_for('about') }}">About</a>
+	</nav>
+
+	<main class="container">
+		<header>
+			<h1>Welcome</h1>
+			<p class="lead">Upload CSVs, preprocess them, visualize, and inspect metadata.</p>
+		</header>
+
+		<section class="card">
+			<h2>Available datasets</h2>
+			{% if datasets %}
+				<ul>
+					{% for d in datasets %}
+						<li>{{ d }} — <a href="{{ url_for('visualize') }}?file={{ d }}">Visualize</a> | <a href="{{ url_for('preprocess') }}?file={{ d }}">Preprocess</a> | <a href="{{ url_for('metadata_view') }}?file={{ d }}">Metadata</a> | <a href="{{ url_for('download') }}?file={{ d }}">Download</a></li>
+					{% endfor %}
+				</ul>
+			{% else %}
+				<p>No datasets uploaded yet. Use <a href="{{ url_for('upload') }}">Upload</a> to add a CSV.</p>
+			{% endif %}
+		</section>
+
+		{% if featured %}
+		<section class="card">
+			<h2>Quick preview: {{ featured }}</h2>
+			<p><a class="btn" href="{{ url_for('visualize') }}?file={{ featured }}">Open visualization</a></p>
+		</section>
+		{% endif %}
+
+		<!-- Flash messages (new) -->
+		{% with messages = get_flashed_messages(with_categories=true) %}
+		  {% if messages %}
+		    <div class="flash-wrap">
+		      {% for category, msg in messages %}
+		        <div class="flash {{ category }}">{{ msg }}</div>
+		      {% endfor %}
+		    </div>
+		  {% endif %}
+		{% endwith %}
+	</main>
+
+	<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

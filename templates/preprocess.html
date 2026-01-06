@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Preprocess — Data Visualization</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+	<nav class="topnav">
+		<a href="{{ url_for('index') }}">Home</a>
+		<a href="{{ url_for('datasets') }}">Datasets</a>
+		<a href="{{ url_for('upload') }}">Upload</a>
+	</nav>
+
+	<main class="container">
+		<header><h1>Preprocess</h1></header>
+
+		<section class="card">
+			<form method="post">
+				<label for="file">Dataset:</label>
+				<select id="file" name="file" onchange="location = '?file=' + this.value;">
+					{% for d in datasets %}
+						<option value="{{ d }}" {% if d == selected %}selected{% endif %}>{{ d }}</option>
+					{% endfor %}
+				</select>
+
+				<h3>Columns (select to keep)</h3>
+				<div style="max-height:200px; overflow:auto; border:1px solid #eee; padding:8px;">
+					{% for c in columns %}
+						<label><input type="checkbox" name="keep_cols" value="{{ c }}" checked> {{ c }}</label><br>
+					{% endfor %}
+				</div>
+
+				<h3>General</h3>
+				<label><input type="checkbox" name="drop_duplicates"> Drop duplicate rows</label><br>
+				<label><input type="checkbox" name="drop_na"> Drop rows with NA</label><br>
+
+				<h3>Missing values</h3>
+				<label>Fill method:
+					<select name="fill_method">
+						<option value="none">None</option>
+						<option value="mean">Mean (numeric)</option>
+						<option value="median">Median (numeric)</option>
+						<option value="constant">Constant</option>
+					</select>
+				</label>
+				<input type="text" name="fill_constant" placeholder="constant value">
+
+				<h3>Outliers</h3>
+				<label><input type="checkbox" name="remove_outliers"> Remove outliers (IQR)</label><br>
+				<label>Outlier factor (IQR multiplier): <input type="number" name="outlier_factor" value="1.5" step="0.1"></label>
+
+				<h3>Encoding & transforms</h3>
+				<label>Encode categorical:
+					<select name="encode_method">
+						<option value="none">None</option>
+						<option value="onehot">One-hot</option>
+						<option value="label">Label encode</option>
+					</select>
+				</label>
+
+				<label>Log-transform numeric columns (multi-select):</label>
+				<select name="log_cols" multiple size="4">
+					{% for c in columns %}
+						{% if c in columns %}
+							<option value="{{ c }}">{{ c }}</option>
+						{% endif %}
+					{% endfor %}
+				</select>
+
+				<h3>Scaling</h3>
+				<label><input type="radio" name="scale" value="none" checked> None</label>
+				<label><input type="radio" name="scale" value="minmax"> Min-Max</label>
+				<label><input type="radio" name="scale" value="standard"> Standard (z-score)</label>
+
+				<h3>Other</h3>
+				<label>Trim rows (0 = no trim): <input type="number" name="trim_rows" min="0" value="0"></label>
+
+				<p><button class="btn" type="submit">Run preprocessing</button></p>
+			</form>
+		</section>
+
+		{% if preview %}
+		<section class="card">
+			<h3>Preview (first rows)</h3>
+			{{ preview|safe }}
+			{% if filename %}
+				<p><a class="btn" href="{{ url_for('visualize') }}?file={{ filename }}">Visualize this processed dataset</a> | <a class="btn" href="{{ url_for('download') }}?file={{ filename }}">Download</a></p>
+			{% endif %}
+		</section>
+		{% endif %}
+
+		<!-- Add new sections for interactive preprocessing visualizations -->
+		<section class="card">
+			<h2>Missing Values Heatmap</h2>
+			<p>Select dataset and rows to preview missing-value pattern.</p>
+			<label>Dataset:
+				<select id="mv-file" onchange="loadMissingHeatmap()">
+					{% for d in datasets %}
+						<option value="{{ d }}" {% if d == selected %}selected{% endif %}>{{ d }}</option>
+					{% endfor %}
+				</select>
+			</label>
+			<label>Rows to preview:
+				<input id="mv-rows" type="number" value="200" min="10" max="2000">
+			</label>
+			<div id="missing-heatmap" class="chart"></div>
+		</section>
+
+		<section class="card">
+			<h2>Scaling Preview (Before vs After)</h2>
+			<p>Choose a numeric column and scaling method to see distributions.</p>
+			<label>Dataset:
+				<select id="scale-file" onchange="populateScaleColumns();">
+					{% for d in datasets %}
+						<option value="{{ d }}" {% if d == selected %}selected{% endif %}>{{ d }}</option>
+					{% endfor %}
+				</select>
+			</label>
+			<label>Column:
+				<select id="scale-column"></select>
+			</label>
+			<label>Method:
+				<select id="scale-method">
+					<option value="minmax">Min-Max</option>
+					<option value="standard">Standard (z-score)</option>
+				</select>
+			</label>
+			<button class="btn" onclick="loadScalePreview()">Show Preview</button>
+			<div id="scale-compare" class="chart"></div>
+		</section>
+
+		<section class="card">
+			<h2>Categorical Encoding Preview</h2>
+			<p>Select a categorical column and preview counts + label/one-hot mapping.</p>
+			<label>Dataset:
+				<select id="enc-file" onchange="populateEncColumns();">
+					{% for d in datasets %}
+						<option value="{{ d }}" {% if d == selected %}selected{% endif %}>{{ d }}</option>
+					{% endfor %}
+				</select>
+			</label>
+			<label>Column:
+				<select id="enc-column"></select>
+			</label>
+			<button class="btn" onclick="loadEncodingPreview()">Preview Encoding</button>
+			<div id="enc-chart" class="chart"></div>
+			<pre id="enc-info" style="background:#fffaf0;padding:10px;border-radius:8px;margin-top:10px;color:#111;"></pre>
+		</section>
+
+		<!-- Include Plotly CDN once -->
+		<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+		<script>
+		async function fetchJSON(url){
+			const r = await fetch(url);
+			return r.json();
+		}
+
+		/* Missing heatmap */
+		async function loadMissingHeatmap(){
+			const file = document.getElementById("mv-file").value;
+			const rows = document.getElementById("mv-rows").value;
+			const res = await fetchJSON(`/api/missing_heatmap?file=${encodeURIComponent(file)}&rows=${rows}`);
+			if(res.error){
+				document.getElementById("missing-heatmap").innerText = res.error;
+				return;
+			}
+			const z = res.matrix;
+			const data = [{
+				z: z,
+				x: res.columns,
+				y: res.rows,
+				type: 'heatmap',
+				colorscale: [[0,'#ffffff'],[1,'#ffcc00']], // white/pale -> yellow
+				showscale: false
+			}];
+			const layout = {title: 'Missing values (1 = missing)', height: 400, margin:{t:40}};
+			Plotly.newPlot('missing-heatmap', data, layout, {responsive:true});
+		}
+
+		/* Scaling preview */
+		async function populateScaleColumns(){
+			const file = document.getElementById("scale-file").value;
+			// fetch first few rows to determine numeric columns (cheap: reuse metadata page or simple request)
+			// fallback: use server-side rendered columns from template when available; here we request metadata via existing page not available as API, so we attempt to fetch dataset head
+			try{
+				const r = await fetch(`/download?file=${encodeURIComponent(file)}`);
+				// can't read CSV via fetch in this simple demo (CORS/binary), so instead rely on columns rendered server-side in a hidden element
+			} catch(e){}
+			// simple approach: populate columns using options present in the top-of-page columns (server rendered)
+			// Populate from pre-existing checkboxes if present
+			let colSelect = document.getElementById("scale-column");
+			colSelect.innerHTML = "";
+			// try to get columns list from a template variable rendered as JSON (if present)
+			{% if columns %}
+				const columns = {{ columns|tojson }};
+			{% else %}
+				const columns = [];
+			{% endif %}
+			columns.forEach(c=>{
+				// include only numeric-ish names; we cannot detect types client-side reliably here, so include all
+				let opt = document.createElement("option"); opt.value = c; opt.text = c; colSelect.appendChild(opt);
+			});
+		}
+
+		async function loadScalePreview(){
+			const file = document.getElementById("scale-file").value;
+			const column = document.getElementById("scale-column").value;
+			const method = document.getElementById("scale-method").value;
+			if(!column){ document.getElementById("scale-compare").innerText="No column selected"; return; }
+			const res = await fetchJSON(`/api/scale_preview?file=${encodeURIComponent(file)}&column=${encodeURIComponent(column)}&method=${method}`);
+			if(res.error){
+				document.getElementById("scale-compare").innerText = res.error;
+				return;
+			}
+			const raw = res.raw;
+			const scaled = res.scaled;
+
+			const traceRaw = { x: raw, type:'histogram', opacity:0.6, name:'Raw', marker:{color:'#ffffff', line:{color:'#e5e7eb'}} };
+			const traceScaled = { x: scaled, type:'histogram', opacity:0.6, name:'Scaled', marker:{color:'#ffcc00'} };
+			const layout = {barmode:'overlay', title:`Before vs After (${res.method})`, height:380, margin:{t:40}, paper_bgcolor:'#fffaf0'};
+			Plotly.newPlot('scale-compare', [traceRaw, traceScaled], layout, {responsive:true});
+		}
+
+		/* Encoding preview */
+		async function populateEncColumns(){
+			// similar population technique as scale columns
+			let colSelect = document.getElementById("enc-column");
+			colSelect.innerHTML = "";
+			{% if columns %}
+				const columns_enc = {{ columns|tojson }};
+			{% else %}
+				const columns_enc = [];
+			{% endif %}
+			columns_enc.forEach(c=>{
+				let opt = document.createElement("option"); opt.value=c; opt.text=c; colSelect.appendChild(opt);
+			});
+		}
+
+		async function loadEncodingPreview(){
+			const file = document.getElementById("enc-file").value;
+			const column = document.getElementById("enc-column").value;
+			if(!column){ document.getElementById("enc-info").innerText="No column selected"; return; }
+			const res = await fetchJSON(`/api/encoding_preview?file=${encodeURIComponent(file)}&column=${encodeURIComponent(column)}`);
+			if(res.error){
+				document.getElementById("enc-info").innerText = res.error;
+				return;
+			}
+			// bar chart of categories
+			const labels = res.categories.map(c=>c.label);
+			const counts = res.categories.map(c=>c.count);
+			const data = [{ x: labels, y: counts, type:'bar', marker:{color:'#ffcc00'} }];
+			const layout = {title:`Category counts for ${res.column}`, height:320, margin:{t:40}, paper_bgcolor:'#fffaf0'};
+			Plotly.newPlot('enc-chart', data, layout, {responsive:true});
+			// show label map
+			document.getElementById("enc-info").innerText = "Label map:\n" + JSON.stringify(res.label_map, null, 2);
+		}
+
+		/* initialize small things on page load */
+		document.addEventListener("DOMContentLoaded", function(){
+			// Attempt to populate selects using server-rendered columns variable if available
+			try{
+				populateScaleColumns();
+				populateEncColumns();
+				loadMissingHeatmap();
+			}catch(e){
+				// ignore if server-side columns not available
+			}
+		});
+		</script>
+	</main>
+</body>
+</html>

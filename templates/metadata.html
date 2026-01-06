@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Metadata — Data Visualization</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+	<nav class="topnav">
+		<a href="{{ url_for('index') }}">Home</a>
+		<a href="{{ url_for('datasets') }}">Datasets</a>
+		<a href="{{ url_for('upload') }}">Upload</a>
+	</nav>
+
+	<main class="container">
+		<header><h1>Metadata</h1></header>
+
+		<section class="card">
+			<label>Dataset:
+				<select onchange="location='?file=' + this.value;">
+					{% for d in datasets %}
+						<option value="{{ d }}" {% if d == filename %}selected{% endif %}>{{ d }}</option>
+					{% endfor %}
+				</select>
+			</label>
+		</section>
+
+		<section class="card">
+			<h3>DataFrame.info()</h3>
+			<pre style="white-space:pre-wrap;">{{ info_text }}</pre>
+		</section>
+
+		<section class="card">
+			<h3>Describe</h3>
+			{{ describe_html|safe }}
+		</section>
+
+		<section class="card">
+			<h3>Column types</h3>
+			<ul>
+				{% for k,v in dtypes.items() %}
+					<li><strong>{{ k }}</strong>: {{ v }} (nulls: {{ null_counts[k] }})</li>
+				{% endfor %}
+			</ul>
+		</section>
+	</main>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Visualize — Data Visualization</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+	<nav class="topnav">
+		<a href="{{ url_for('index') }}">Home</a>
+		<a href="{{ url_for('datasets') }}">Datasets</a>
+		<a href="{{ url_for('upload') }}">Upload</a>
+	</nav>
+
+	<main class="container">
+		<header><h1>Visualize</h1></header>
+
+		<section class="card">
+			<form method="get">
+				<label>Dataset:
+					<select name="file" onchange="this.form.submit()">
+						{% for d in datasets %}
+							<option value="{{ d }}" {% if d == filename %}selected{% endif %}>{{ d }}</option>
+						{% endfor %}
+					</select>
+				</label>
+
+				<label>X:
+					<select name="x">
+						{% for c in columns %}
+							<option value="{{ c }}" {% if c == selected_x %}selected{% endif %}>{{ c }}</option>
+						{% endfor %}
+					</select>
+				</label>
+
+				<label>Y (for scatter/line/bar):
+					<select name="y">
+						<option value="">-- none --</option>
+						{% for c in numeric_columns %}
+							<option value="{{ c }}" {% if c == selected_y %}selected{% endif %}>{{ c }}</option>
+						{% endfor %}
+					</select>
+				</label>
+
+				<label>Color by:
+					<select name="color">
+						<option value="">-- none --</option>
+						{% for c in color_columns %}
+							<option value="{{ c }}">{{ c }}</option>
+						{% endfor %}
+					</select>
+				</label>
+
+				<label>Chart:
+					<select name="type">
+						<option value="histogram" {% if chart_type == 'histogram' %}selected{% endif %}>Histogram</option>
+						<option value="box" {% if chart_type == 'box' %}selected{% endif %}>Box</option>
+						<option value="scatter" {% if chart_type == 'scatter' %}selected{% endif %}>Scatter</option>
+						<option value="violin" {% if chart_type == 'violin' %}selected{% endif %}>Violin</option>
+						<option value="line" {% if chart_type == 'line' %}selected{% endif %}>Line</option>
+						<option value="bar" {% if chart_type == 'bar' %}selected{% endif %}>Bar</option>
+						<option value="density" {% if chart_type == 'density' %}selected{% endif %}>Density</option>
+					</select>
+				</label>
+
+				<label>Aggregation (for bar): 
+					<select name="agg">
+						<option value="count">count</option>
+						<option value="sum">sum</option>
+						<option value="mean" selected>mean</option>
+						<option value="median">median</option>
+					</select>
+				</label>
+
+				<label>Limit rows (0 = all): <input type="number" name="limit" value="0" min="0"></label>
+
+				<button class="btn" type="submit">Update</button>
+			</form>
+		</section>
+
+		<section class="card">
+			<h2>Chart</h2>
+			{% if chart %}
+				{{ chart|safe }}
+			{% else %}
+				<p>No chart available.</p>
+			{% endif %}
+		</section>
+	</main>
+</body>
+</html>
